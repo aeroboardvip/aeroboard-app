@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroBoard - Live Flight Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* YOUR NEW DEEP BLUE BACKGROUND */
+            --bg-color: #0c1c3f;
+            /* Lighter Deep Blue, not black */
+            --accent-color: #00f2fe;
+            /* Max Brightness Cyan */
+            --accent-glow: rgba(0, 242, 254, 1.0);
+            /* MAX GLOW */
+            --text-main: #ffffff;
+            --text-muted: #b0bfc6;
+            --font-family: 'Montserrat', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* --- BACKGROUND ANIMATION LAYER (THE 3 COLUMNS WALL) --- */
+        #bg-image {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -4;
+            background: url('banner.jpg') center/cover no-repeat;
+            opacity: 0.2;
+            /* Subtle background, but visible */
+        }
+
+        #board-wall {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -3;
+            display: flex;
+            /* Makes the 3 columns adjacent */
+            padding: 0;
+            margin: 0;
+            overflow: hidden;
+            /* YOU WANTED IT MAX BRIGHT: Using high opacity */
+            opacity: 0.45;
+        }
+
+        .board-column {
+            flex: 1;
+            /* Each takes 1/3 of width */
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 20px;
+            border-right: 1px solid rgba(0, 242, 254, 0.1);
+        }
+
+        .board-line {
+            font-size: 1.1rem;
+            /* Smaller font to fit 3 columns */
+            color: var(--accent-color);
+            white-space: nowrap;
+            margin-bottom: 6px;
+            letter-spacing: 2px;
+            text-shadow: 0 0 8px var(--accent-glow);
+            /* ULTRA GLOW */
+        }
+
+        #bg-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            background: linear-gradient(180deg, rgba(12, 28, 63, 0.2) 0%, rgba(12, 28, 63, 0.6) 100%);
+        }
+
+        /* --- HERO & CONTENT LAYER --- */
+        .content-layer {
+            position: relative;
+            z-index: 10;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding-top: 100px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            text-align: center;
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+            transition: 0.3s;
+        }
+
+        /* VITAL: Size of Enlightened Letters */
+        .brand-a,
+        .brand-b {
+            font-size: 1.3em;
+            font-weight: 800;
+            color: var(--accent-color);
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        /* --- HEADER --- */
+        header {
+            width: 100%;
+            padding: 20px 0;
+            position: fixed;
+            top: 0;
+            background: rgba(12, 28, 63, 0.7);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            border-bottom: 1px solid rgba(0, 242, 254, 0.2);
+        }
+
+        header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo-wrap {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .main-logo-header {
+            height: 45px;
+            width: auto;
+            border-radius: 50%;
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .logo-text {
+            font-size: 1.6rem;
+            font-weight: 800;
+        }
+
+        nav ul {
+            display: flex;
+            gap: 30px;
+        }
+
+        nav a {
+            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        nav a:hover {
+            color: var(--accent-color);
+            text-shadow: 0 0 5px var(--accent-glow);
+        }
+
+        /* --- HERO --- */
+        .hero {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 60px 0;
+        }
+
+        .hero-content h1 {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            line-height: 1.1;
+            font-weight: 800;
+            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .hero-content p {
+            font-size: 1.3rem;
+            color: #ffffff;
+            font-weight: 600;
+            max-width: 750px;
+            margin: 0 auto 45px auto;
+            line-height: 1.6;
+            text-shadow: 0 4px 15px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Amazon CTA Button Badged */
+        .cta-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 15px;
+            padding: 18px 40px;
+            background: transparent;
+            border: 2px solid var(--accent-color);
+            color: #fff;
+            font-weight: 800;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            box-shadow: 0 0 20px rgba(0, 242, 254, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .cta-button:hover {
+            background: var(--accent-color);
+            color: var(--bg-color);
+            box-shadow: 0 0 40px var(--accent-glow);
+            transform: translateY(-3px);
+        }
+
+        .amazon-icon {
+            height: 26px;
+            width: auto;
+        }
+
+        /* --- SECTIONS (FEATURES) --- */
+        .features {
+            padding: 100px 0;
+            background: rgba(5, 10, 20, 0.3);
+            backdrop-filter: blur(5px);
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            margin-bottom: 70px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 40px;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 242, 254, 0.1);
+            padding: 50px;
+            border-radius: 20px;
+            text-align: center;
+            transition: 0.3s;
+        }
+
+        .feature-card:hover {
+            border-color: rgba(0, 242, 254, 0.4);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .feat-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            color: var(--accent-color);
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .feature-card h3 {
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+
+        .feature-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        /* --- FOOTER --- */
+        footer {
+            padding: 50px 0;
+            text-align: center;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(5, 10, 20, 0.6);
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 25px;
+        }
+
+        .footer-links a:hover {
+            color: var(--accent-color);
+            text-shadow: 0 0 5px var(--accent-glow);
+        }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 768px) {
+            .hero-content h1 {
+                font-size: 2.2rem;
+            }
+
+            .main-logo-header {
+                height: 35px;
+            }
+
+            .board-line {
+                font-size: 0.8rem;
+            }
+
+            .hero-content p {
+                font-size: 1rem;
+            }
+
+            .feature-card {
+                padding: 30px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="bg-image"></div>
+    <div id="board-wall">
+        <div class="board-column" id="col-1"></div>
+        <div class="board-column" id="col-2"></div>
+        <div class="board-column" id="col-3"></div>
+    </div>
+    <div id="bg-overlay"></div>
+
+    <div class="content-layer">
+
+        <header>
+            <div class="container">
+                <div class="logo-wrap">
+                    <img src="logo.png" alt="AeroBoard Logo" class="main-logo-header">
+                    <div class="logo-text"><span class="brand-a">A</span>ero<span class="brand-b">B</span>oard</div>
+                </div>
+                <nav>
+                    <ul>
+                        <li><a href="#features">Features</a></li>
+                        <li><a href="#support">Support</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </header>
+
+        <section class="hero container hero-content">
+            <div>
+                <h1>The World's Sky in Your Pocket</h1>
+                <p>Track flights in real-time, explore airport schedules, and book your stay seamlessly. AeroBoard is
+                    your ultimate travel intelligence companion.</p>
+
+                <a href="https://www.amazon.com/gp/product/B0GTN3KSWN" class="cta-button" target="_blank">
+                    <img src="logo.png" alt="Icon" class="amazon-icon">
+                    Get it on Amazon Appstore
+                </a>
+            </div>
+        </section>
+
+        <section id="features" class="features">
+            <div class="container">
+                <h2 class="section-title">Aviation Intelligence, Redefined.</h2>
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <div class="feat-icon">🛰️</div>
+                        <h3>Live Flight Tracking</h3>
+                        <p>Receive precise data worldwide right on your screen. Tap any plane for flight details.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feat-icon">🏨</div>
+                        <h3>Smart Travel Hub</h3>
+                        <p>Explore arrival times and find over 1.2 million hotels and local transport instantly.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feat-icon">📱</div>
+                        <h3>Zero Clutter</h3>
+                        <p>Enjoy a clean interface designed by aviation enthusiasts for quick, reliable access.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <div class="container">
+                <div class="footer-links">
+                    <a href="mailto:ab.aeroboard@gmail.com?subject=AeroBoard Support" id="support">Contact Support</a>
+                    <a href="#">Privacy Policy</a>
+                </div>
+                <p>&copy; 2026 <span class="brand-a">A</span>ero<span class="brand-b">B</span>oard Dev. All sky rights
+                    reserved.</p>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+        const cols = [
+            document.getElementById('col-1'),
+            document.getElementById('col-2'),
+            document.getElementById('col-3')
+        ];
+
+        // Rows depending on screen height
+        const rows = Math.floor(window.innerHeight / 30);
+
+        const airports = ['JFK', 'LHR', 'DXB', 'SIN', 'CDG', 'HND', 'SFO', 'SYD', 'FRA', 'AMS', 'IST', 'DME', 'SEA'];
+        const statuses = ['ON TIME', 'BOARDING', 'DELAYED', 'DEPARTED', 'LANDED', 'GATE OPEN'];
+
+        function genFlight() {
+            return String.fromCharCode(65 + Math.floor(Math.random() * 26)) +
+                String.fromCharCode(65 + Math.floor(Math.random() * 26)) +
+                Math.floor(100 + Math.random() * 899);
+        }
+
+        // Simulates realistic lines for each column
+        function generateLine() {
+            let dep = airports[Math.floor(Math.random() * airports.length)];
+            let arr = airports[Math.floor(Math.random() * airports.length)];
+            while (arr === dep) arr = airports[Math.floor(Math.random() * airports.length)];
+            const status = statuses[Math.floor(Math.random() * statuses.length)];
+            const gate = Math.floor(Math.random() * 50) + 'A';
+
+            // Format: AAA>BBB FLIGHT GT:XX STATUS
+            return `${dep} > ${arr}   FLT:${genFlight().padEnd(6)}  GT:${gate.padEnd(3)}   ${status}`;
+        }
+
+        // INIT: Fill all 3 columns with lines
+        for (let c = 0; c < 3; c++) {
+            for (let i = 0; i < rows; i++) {
+                const line = document.createElement('div');
+                line.className = 'board-line';
+                line.id = `col-${c}-line-${i}`;
+                line.textContent = generateLine();
+                cols[c].appendChild(line);
+            }
+        }
+
+        // ANIMATION: Update 3 different random rows every time to make it hectic
+        function updateBoard() {
+            for (let i = 0; i < 3; i++) {
+                const colIndex = Math.floor(Math.random() * 3);
+                const rowIndex = Math.floor(Math.random() * rows);
+                const row = document.getElementById(`col-${colIndex}-line-${rowIndex}`);
+                if (row) {
+                    // Subtle split-flap update effect
+                    row.style.color = '#fff';
+                    setTimeout(() => {
+                        row.textContent = generateLine();
+                        row.style.color = '#00f2fe';
+                    }, 100);
+                }
+            }
+            // Rapid update to cover all width
+            setTimeout(updateBoard, 300 + Math.random() * 600);
+        }
+        updateBoard();
+        updateBoard(); // Add more entropy
+    </script>
+</body>
+
+</html>
